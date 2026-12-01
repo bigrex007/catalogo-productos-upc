@@ -46,6 +46,7 @@ This folder documents how AI was used during the assessment, as required by the 
 | 24 | Test both guards over HTTP with a test-only controller wired like the products controller (supertest) | **Accepted** | It lets the auth rules (401 before 403, roles, token stripping) be tested now, before the products endpoints exist. |
 | 25 | A6: on create, store the audit fields exactly as the client sends them (HU-02 #7), defaulting missing ones to now and the token user | **Accepted** | I asked for a detailed explanation (normal use, minimal API call, a client misreporting). It follows the brief literally; the audit-trust risk goes in the README. |
 | 26 | A7: accept gaps in product ids (reloads consume sequence values). The AI also offered a small `fix(load)` that only inserts missing UPCs, so reloads stop consuming ids. | **Accepted as is; the fix was discarded** | Ids stay unique and the business key is `upcCode`. Documented as cosmetic. |
+| 27 | Collect the scattered risk notes into a "Known risks" table in the plan | **Modified** | I asked for a dedicated file with detailed explanations (why each risk happens, severity). It became `docs/KNOWN_RISKS.md` with 14 risks. The two most serious ones were verified against the running API first. |
 
 ## Structure
 
