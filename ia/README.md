@@ -40,6 +40,7 @@ This folder documents how AI was used during the assessment, as required by the 
 | 18 | A3: duplicates in the file are resolved by "first occurrence wins" (row 101 rejected in favor of Id 9) | **Accepted** | |
 | 19 | A4: a reload never overwrites products already in the catalog | **Accepted** | Kept as is; I asked for a detailed explanation. |
 | 20 | A5: every load resets the two documented users' password and role, so the README credentials always work | **Accepted** | I asked for a detailed explanation first (scenarios: manual password change, role change, reinstall). Products keep A4 (never overwritten), while the two users are fixed setup data. |
+| 21 | Use the latest `@nestjs/jwt` / `@nestjs/typeorm` (v12) | **Discarded** (by the AI, after tests failed) | Both are ESM-only and Jest (CommonJS) cannot load them. Switched to the Nest 11 versions, consistent with decision #12 (NestJS 11 + Jest). |
 
 ## Structure
 
