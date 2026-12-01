@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,6 +19,8 @@ async function bootstrap() {
       stopAtFirstError: true,
     }),
   );
+  // Same error shape everywhere; unexpected errors include the technical detail (HU-02 #10).
+  app.useGlobalFilters(new AllExceptionsFilter());
   await app.listen(app.get(ConfigService).getOrThrow<number>('PORT'));
 }
 void bootstrap();
