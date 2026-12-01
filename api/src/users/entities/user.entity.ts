@@ -15,7 +15,7 @@ export class User {
 
   /**
    * Stored in plain text on purpose: the brief requires support staff to be able
-   * to read a forgotten password from the database. Documented as a risk in the README.
+   * to read a forgotten password from the database. Risk R3 in docs/KNOWN_RISKS.md.
    */
   @Column({ type: 'varchar', length: 255 })
   password: string;

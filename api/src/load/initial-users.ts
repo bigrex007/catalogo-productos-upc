@@ -3,7 +3,7 @@ import type { UserRole } from '../users/entities/user.entity';
 /**
  * Users the brief requires after the initial load (HU-01 #6, HU-03).
  * Passwords are kept in plain text on purpose: support must be able to read a
- * forgotten password from the database (documented as a risk in the README).
+ * forgotten password from the database (risk R3 in docs/KNOWN_RISKS.md).
  */
 export const INITIAL_USERS: ReadonlyArray<{
   username: string;
