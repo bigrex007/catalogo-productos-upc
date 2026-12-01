@@ -39,6 +39,7 @@ This folder documents how AI was used during the assessment, as required by the 
 | 17 | A2: invented display names for categories and subcategories (`BEB` → Beverages, `LAC-QUE` → Cheese, …) | **Discarded** | The CSV has no names, so the code is used as the name. Nothing is invented. |
 | 18 | A3: duplicates in the file are resolved by "first occurrence wins" (row 101 rejected in favor of Id 9) | **Accepted** | |
 | 19 | A4: a reload never overwrites products already in the catalog | **Accepted** | Kept as is; I asked for a detailed explanation. |
+| 20 | A5: every load resets the two documented users' password and role, so the README credentials always work | **Accepted** | I asked for a detailed explanation first (scenarios: manual password change, role change, reinstall). Products keep A4 (never overwritten), while the two users are fixed setup data. |
 
 ## Structure
 
