@@ -33,6 +33,8 @@ This folder documents how AI was used during the assessment, as required by the 
 | 11 | Commit directly on the AI's own working branch | **Modified** | I create one branch per phase (`initialize-project`, `project-api-scaffolding`, …), open the PRs and merge into `main` myself. |
 | 12 | Scaffold with the latest NestJS CLI (v12: ESM-only, Vitest) | **Discarded** | The AI flagged that HU-E1 asks for Jest and that Jest on ESM is experimental. I chose NestJS 11 (still maintained, CommonJS, Jest by default). |
 | 13 | `CLAUDE.md` at the repository root with the assessment rules (stack, `ia/`, commits, review workflow) | **Accepted** | I asked for it so every AI session follows the same rules. |
+| 14 | One branch per user story (`database-schema`, `initial-load`, `auth-jwt`, …), each created from the previous one | **Accepted** | Keeps every PR focused on one story and reviewable. |
+| 15 | Merge the planned `load_rejections` table into `csv_raw_rows` (`status` + `rejection_reasons` columns) | **Accepted** | I asked for a detailed explanation first. A rejection is always one raw row, so a separate table only adds a join, and `status` also records duplicates, which the 3-table design lost. |
 
 ## Structure
 
