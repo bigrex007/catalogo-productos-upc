@@ -7,6 +7,7 @@ import {
   UseGuards,
   ValidationPipe,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
@@ -15,6 +16,7 @@ import type { App } from 'supertest/types';
 import type { JwtPayload } from '../auth.service';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Roles } from '../decorators/roles.decorator';
+import { JwtSecretValidator } from '../jwt-secret';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
 
@@ -49,7 +51,12 @@ describe('JwtAuthGuard + RolesGuard over HTTP', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [JwtModule.register({})],
       controllers: [ThingsController],
-      providers: [JwtAuthGuard, RolesGuard],
+      providers: [
+        JwtAuthGuard,
+        RolesGuard,
+        JwtSecretValidator,
+        { provide: ConfigService, useValue: { getOrThrow: () => secret } },
+      ],
     }).compile();
 
     app = moduleRef.createNestApplication();
@@ -92,6 +99,18 @@ describe('JwtAuthGuard + RolesGuard over HTTP', () => {
       .set('X-Jwt-Secret', 'other-secret')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(401));
+
+  it('POST with an admin token forged with a caller-chosen secret: 401 (R1 attack)', () => {
+    const forged = new JwtService().sign(
+      { sub: 999, username: 'attacker', role: 'admin' },
+      { secret: 'attacker-chosen', algorithm: 'HS256' },
+    );
+    return request(server())
+      .post('/things')
+      .set('X-Jwt-Secret', 'attacker-chosen')
+      .send({ name: 'x', token: forged })
+      .expect(401);
+  });
 
   it('GET as manager: 200 (queries are open to both roles)', () =>
     request(server())

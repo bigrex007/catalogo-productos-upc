@@ -12,14 +12,14 @@ import { AllExceptionsFilter } from './all-exceptions.filter';
 describe('AllExceptionsFilter', () => {
   const filter = new AllExceptionsFilter();
 
-  const run = (exception: unknown) => {
+  const run = (exception: unknown, originalUrl = '/products/1') => {
     const response = {
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
     };
     const host = {
       switchToHttp: () => ({
-        getRequest: () => ({ method: 'GET', originalUrl: '/products/1' }),
+        getRequest: () => ({ method: 'GET', originalUrl }),
         getResponse: () => response,
       }),
     } as unknown as ArgumentsHost;
@@ -108,5 +108,14 @@ describe('AllExceptionsFilter', () => {
       },
     );
     expect(run(error).body.detail).toMatchObject({ code: 'ECONNREFUSED' });
+  });
+
+  it('never echoes the query string (login credentials travel in the URL)', () => {
+    const { body } = run(
+      new UnauthorizedException('Incorrect password'),
+      '/auth/login?username=admin@prueba.local&password=Admin123!',
+    );
+    expect(body.path).toBe('/auth/login');
+    expect(JSON.stringify(body)).not.toContain('Admin123');
   });
 });

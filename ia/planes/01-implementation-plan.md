@@ -19,6 +19,7 @@ Repo state: `bigrex007/catalogo-productos-upc` has only an initial commit (READM
 | Language | **All English** (commits, README, ia/, code, UI). |
 | Repo layout | Two independent apps, `api/` and `web/`, each with its own package.json; compose and data at the root. No workspace tooling, to keep risk low. |
 | Package manager | npm. |
+| Critical risks R1/R2 | **Fixed, keeping the header contract** (decided after the risk register): the API validates `X-Jwt-Secret` against its own `JWT_SECRET` (R1), and the Front sends the header from a server-side proxy, so the secret never reaches the browser (R2). See `docs/KNOWN_RISKS.md`. |
 | NestJS version | **NestJS 11** (CommonJS, Jest). The v12 CLI generates ESM + Vitest, and HU-E1 asks for Jest. |
 
 ## CSV analysis (expected outcome under strict reject)
@@ -104,7 +105,8 @@ Load:
 
 ## Front layout (`web/`, Next.js App Router, client components because auth state lives in localStorage)
 ```
-src/lib/api.ts              fetch wrapper: base URL, X-Jwt-Secret (NEXT_PUBLIC_JWT_SECRET), Bearer for GET, body.token for mutations, error normalization
+src/lib/api.ts              fetch wrapper calling the Next.js proxy (/api/...): Bearer for GET, body.token for mutations, error normalization
+src/app/api/[...path]/route.ts  server-side proxy to the NestJS API that adds X-Jwt-Secret from the server-only JWT_SECRET (R2 fix: the secret never reaches the browser)
 src/lib/auth.tsx            AuthContext: token in localStorage, decode role/username, logout
 src/app/login/page.tsx
 src/app/products/page.tsx   table (desc, UPC, category, subcategory, dateAdded, updatedDate); admin-only actions
@@ -158,7 +160,7 @@ Revised after review: each message says concretely what was done, like the brief
 **Phase 5 – Front**
 
 21. `chore(web): scaffold Next.js app on port 3001`
-22. `feat(web): add API client sending X-Jwt-Secret and storing the token in localStorage`
+22. `feat(web): add server-side API proxy adding X-Jwt-Secret and a client storing the token in localStorage`
 23. `feat(web): add login page and logout that discards the token`
 24. `feat(web): add products table hiding create, edit and delete for manager`
 25. `feat(web): add product detail page`

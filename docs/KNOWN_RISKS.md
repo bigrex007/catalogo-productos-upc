@@ -4,6 +4,10 @@ This project follows the assessment brief **literally**, including requirements 
 
 Each risk has an id (R1, R2, …). Comments in the code point to the matching id.
 
+**Status.** Most risks are accepted on purpose, to follow the brief. After documenting them, the user chose to **fix the two Critical ones (R1 and R2)** in a way that still keeps the brief's `X-Jwt-Secret` contract (`ia/README.md`, decision #28):
+- **R1 is fixed:** the API only accepts its own secret.
+- **R2's fix is designed and is built with the Front:** a server-side proxy adds the header, so the secret never reaches the browser.
+
 ## Severity scale
 
 The scale rates how bad the risk would be **if this system were deployed as it is**:
@@ -17,24 +21,24 @@ The scale rates how bad the risk would be **if this system were deployed as it i
 
 ## Summary
 
-| Id | Risk | Required by the brief | Severity |
-|---|---|---|---|
-| [R1](#r1-the-api-trusts-the-jwt-secret-sent-by-the-client) | The API trusts the JWT secret sent by the client | §7, HU-03 #1 | **Critical** |
-| [R2](#r2-the-jwt-secret-is-public-in-the-front-bundle) | The JWT secret is public in the Front bundle | §7, HU-03 notes | **Critical** |
-| [R3](#r3-passwords-are-stored-in-plain-text) | Passwords are stored in plain text | §7 | **High** |
-| [R4](#r4-tokens-never-expire-and-cannot-be-revoked) | Tokens never expire and cannot be revoked | §7, HU-03 DoD | **High** |
-| [R5](#r5-the-token-is-stored-in-localstorage) | The token is stored in `localStorage` | §7, HU-03 #4 | **Medium** |
-| [R6](#r6-post-load-needs-no-authentication) | `POST /load` needs no authentication | HU-01 notes, §9 | **Medium** |
-| [R7](#r7-unexpected-errors-expose-internals) | Unexpected errors expose internals | HU-02 #10 | **Medium** |
-| [R8](#r8-login-reveals-which-usernames-exist) | Login reveals which usernames exist | HU-03 #2 | **Medium** |
-| [R9](#r9-credentials-travel-in-the-url) | Credentials travel in the URL | §7, §9 | **Medium** |
-| [R10](#r10-no-rate-limiting-on-login) | No rate limiting on login | not required | **Medium** |
-| [R11](#r11-audit-fields-are-trusted-from-the-client) | Audit fields are trusted from the client | HU-02 #7 | **Low** |
-| [R12](#r12-delete-is-a-get-request) | Delete is a GET request | §9 | **Low** |
-| [R13](#r13-cors-allows-any-origin) | CORS allows any origin | HU-03 notes | **Low** |
-| [R14](#r14-configuration-and-credentials-are-committed) | Configuration and credentials are committed | §10 | **Low** |
+| Id | Risk | Required by the brief | Severity | Status |
+|---|---|---|---|---|
+| [R1](#r1-the-api-trusts-the-jwt-secret-sent-by-the-client) | The API trusts the JWT secret sent by the client | §7, HU-03 #1 | **Critical** | **Fixed** |
+| [R2](#r2-the-jwt-secret-is-public-in-the-front-bundle) | The JWT secret is public in the Front bundle | §7, HU-03 notes | **Critical** | **Fix designed** (Front phase) |
+| [R3](#r3-passwords-are-stored-in-plain-text) | Passwords are stored in plain text | §7 | **High** | Accepted |
+| [R4](#r4-tokens-never-expire-and-cannot-be-revoked) | Tokens never expire and cannot be revoked | §7, HU-03 DoD | **High** | Accepted |
+| [R5](#r5-the-token-is-stored-in-localstorage) | The token is stored in `localStorage` | §7, HU-03 #4 | **Medium** | Accepted |
+| [R6](#r6-post-load-needs-no-authentication) | `POST /load` needs no authentication | HU-01 notes, §9 | **Medium** | Accepted |
+| [R7](#r7-unexpected-errors-expose-internals) | Unexpected errors expose internals | HU-02 #10 | **Medium** | Accepted |
+| [R8](#r8-login-reveals-which-usernames-exist) | Login reveals which usernames exist | HU-03 #2 | **Medium** | Accepted |
+| [R9](#r9-credentials-travel-in-the-url) | Credentials travel in the URL | §7, §9 | **Medium** | Accepted |
+| [R10](#r10-no-rate-limiting-on-login) | No rate limiting on login | not required | **Medium** | Accepted |
+| [R11](#r11-audit-fields-are-trusted-from-the-client) | Audit fields are trusted from the client | HU-02 #7 | **Low** | Accepted |
+| [R12](#r12-delete-is-a-get-request) | Delete is a GET request | §9 | **Low** | Accepted |
+| [R13](#r13-cors-allows-any-origin) | CORS allows any origin | HU-03 notes | **Low** | Accepted |
+| [R14](#r14-configuration-and-credentials-are-committed) | Configuration and credentials are committed | §10 | **Low** | Accepted |
 
-R1 and R2 together mean that, as specified, **authentication is effectively optional**: anyone who can reach the API can act as admin. Every other risk is smaller than that one.
+As the brief specifies them, R1 and R2 together make **authentication effectively optional**: anyone who can reach the API can act as admin. That is why they were the ones chosen for fixing. Every other risk is smaller.
 
 ## Details
 
@@ -49,6 +53,12 @@ R1 and R2 together mean that, as specified, **authentication is effectively opti
 - **Why Critical:** no credentials are needed, it is trivial to do, and it gives full admin rights.
 - **Already in place:** verification only accepts `HS256`, so unsigned `alg: none` tokens are rejected. This does not help here, because the attacker *does* sign the token, just with a key they chose.
 - **Production:** the secret lives only in the API's environment (or better, asymmetric keys such as RS256/ES256, where the API keeps the private key). The client never sends or knows it, and `X-Jwt-Secret` is removed.
+- **Status: Fixed** (branch `fixing-critical-jwt-risks`):
+  - **Own secret:** the API has its own `JWT_SECRET` in `.env`. It is required at startup and must be at least 32 characters.
+  - **Header check:** `JwtSecretValidator` (`api/src/auth/jwt-secret.ts`) compares `X-Jwt-Secret` with it in constant time. A missing header returns `401 "Missing X-Jwt-Secret header"`; a different value returns `401 "Invalid X-Jwt-Secret header"`.
+  - **Signing:** tokens are signed and verified only with the configured secret.
+  - **What still matches the brief:** the Front still sends the header on every request, and the token is still HS256 "signed with the secret the Front sent", because the two are now the same value.
+  - **Verified:** the same forged-token request that returned `201` before now returns `401`.
 
 ### R2. The JWT secret is public in the Front bundle
 
@@ -59,6 +69,11 @@ R1 and R2 together mean that, as specified, **authentication is effectively opti
 - **Where:** `web/` configuration and the API client (Front phase).
 - **How it can be exploited:** anyone who opens the app can read the secret in the browser's developer tools or the downloaded bundle. Even if R1 were fixed so the API used its own copy of the same secret, the public secret would still let anyone forge admin tokens.
 - **Production:** secrets never go in `NEXT_PUBLIC_*` variables. The Front only holds the token returned by login.
+- **Status: Fix designed, built with the Front:**
+  - The browser never holds the secret. It calls the Next.js app's own route handlers (`/api/...`), which run on the server.
+  - Those handlers forward each request to the NestJS API and add `X-Jwt-Secret` from a **server-only** variable (`JWT_SECRET`, without the `NEXT_PUBLIC_` prefix, so Next.js never puts it in the bundle).
+  - The brief's wording still holds: *"El JWT_SECRET vive en la configuración del Front"* (the Front's server configuration) and *"El Front envía el JWT_SECRET en cada request"* (the Front's server sends it).
+  - The browser keeps only the token (R5).
 
 ### R3. Passwords are stored in plain text
 
@@ -133,6 +148,7 @@ R1 and R2 together mean that, as specified, **authentication is effectively opti
 - **Why it exists:** the brief, §7 and §9: *"GET /auth/login?username=@username&password=@password."*
 - **Where:** `api/src/auth/auth.controller.ts`.
 - **How it can be exploited:** URLs, including query strings, are written to server and proxy access logs and to browser history, and can leak through the `Referer` header. Plain-text passwords (R3) then end up in places nobody protects. The brief also does not require HTTPS, so on a plain HTTP deployment everything travels unencrypted.
+- **Partly limited:** error responses and the server's error log report the path **without** the query string, so a failed login never echoes the password back. This was found while fixing R1.
 - **Production:** `POST /auth/login` with the credentials in the body, over HTTPS only.
 
 ### R10. No rate limiting on login
@@ -175,7 +191,7 @@ R1 and R2 together mean that, as specified, **authentication is effectively opti
 - **Why it exists:** the brief, HU-03 notes: *"La API debe aceptar peticiones desde cualquier origen."*
 - **Where:** `api/src/main.ts`.
 - **How it can be exploited:** a page on any website can call the API from a visitor's browser.
-- **Why Low:** authentication uses headers, not cookies, so browsers never attach credentials automatically. A malicious page would need the token, and with R1/R2 it could forge one anyway, so CORS adds little extra exposure here.
+- **Why Low:** authentication uses headers, not cookies, so browsers never attach credentials automatically. A malicious page would also need a valid token and, since the R1 fix, the API's secret, which it cannot obtain.
 - **Production:** list only the Front's own origin(s).
 
 ### R14. Configuration and credentials are committed

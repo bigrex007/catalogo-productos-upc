@@ -12,7 +12,7 @@ import type { AuthenticatedRequest } from '../authenticated-request';
 import {
   JWT_ALGORITHM,
   JWT_SECRET_HEADER,
-  requireJwtSecret,
+  JwtSecretValidator,
 } from '../jwt-secret';
 
 /** Methods that carry the token in the body (create, edit, delete), per the brief. */
@@ -23,17 +23,21 @@ const BODY_TOKEN_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * - GET requests send it as `Authorization: Bearer <token>`. That includes
  *   GET /products/:id/delete: a browser GET cannot carry a body.
  * - POST/PUT/PATCH send it in the body as `token`, next to the product fields.
- * The token is verified with the X-Jwt-Secret of the same request, HS256 only.
+ * X-Jwt-Secret must match the API's JWT_SECRET (fix for R1); the token is then verified
+ * with that secret, HS256 only.
  * The body `token` is not declared in any DTO: the global ValidationPipe strips it after
  * this guard runs, so it never reaches services or the database (plan change, unit 13).
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly jwtSecret: JwtSecretValidator,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const secret = requireJwtSecret(request.headers[JWT_SECRET_HEADER]);
+    const secret = this.jwtSecret.validate(request.headers[JWT_SECRET_HEADER]);
     const token = this.extractToken(request);
 
     let payload: JwtPayload;
