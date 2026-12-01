@@ -84,7 +84,7 @@ Auth flow details:
   - POST/PUT/PATCH: from `body.token`.
   - GET (including `/products/:id/delete`): from `Authorization: Bearer`.
   - Reason: a GET can't carry a body from the browser. This goes in Assumptions.
-- `token` is whitelisted in the DTOs and stripped before persisting.
+- ~~`token` is whitelisted in the DTOs and stripped before persisting.~~ **Revised in unit 13** (approved by the user, `ia/README.md` #23): the DTOs do **not** declare `token`. `JwtAuthGuard` reads `body.token` first, then the global `ValidationPipe` (`whitelist: true`) strips every undeclared field, `token` included, before the body reaches the controller. The token therefore never reaches the service or the database, and the DTOs only describe product fields.
 - Order is 401 → 403 (`@Roles('admin')` on create/update/delete) → 400 validation → 404 / 409.
 
 Products rules:

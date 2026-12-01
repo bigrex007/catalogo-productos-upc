@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { join } from 'path';
+import { AuthModule } from './auth/auth.module';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { LoadModule } from './load/load.module';
@@ -15,6 +16,7 @@ import { LoadModule } from './load/load.module';
     }),
     DatabaseModule,
     LoadModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
