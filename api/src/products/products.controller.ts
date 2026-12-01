@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import type { JwtPayload } from '../auth/auth.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -6,11 +15,12 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ProductView } from './dto/product-view';
+import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductIdPipe } from './pipes/product-id.pipe';
 import { ProductsService } from './products.service';
 
 /**
- * Queries are open to admin and manager (HU-04). Mutations, added next, are
+ * Queries are open to admin and manager (HU-04). Mutations are
  * restricted with @Roles('admin'). Every request needs X-Jwt-Secret and a token.
  */
 @Controller('products')
@@ -36,5 +46,30 @@ export class ProductsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<ProductView> {
     return this.productsService.create(dto, user);
+  }
+
+  /**
+   * Admin only. PUT and PATCH behave the same: the whole product is validated
+   * (required fields on edit). Token in the body as `token`.
+   * Two handlers are needed because a Nest method can only carry one HTTP verb.
+   */
+  @Put(':id')
+  @Roles('admin')
+  replace(
+    @Param('id', ProductIdPipe) id: number,
+    @Body() dto: UpdateProductDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ProductView> {
+    return this.productsService.update(id, dto, user);
+  }
+
+  @Patch(':id')
+  @Roles('admin')
+  update(
+    @Param('id', ProductIdPipe) id: number,
+    @Body() dto: UpdateProductDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ProductView> {
+    return this.productsService.update(id, dto, user);
   }
 }

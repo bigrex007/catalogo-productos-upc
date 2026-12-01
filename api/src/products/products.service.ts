@@ -5,12 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { Not, QueryFailedError, Repository } from 'typeorm';
 import type { JwtPayload } from '../auth/auth.service';
 import { CategoriesService } from '../categories/categories.service';
 import { parseIsoUtc } from '../common/utils/date.util';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ProductView, toProductView } from './dto/product-view';
+import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from './entities/product.entity';
 
 /** PostgreSQL error code for a unique constraint violation. */
@@ -66,8 +67,51 @@ export class ProductsService {
       sourceId: null,
     });
 
-    const saved = await this.saveOrConflict(product);
+    const saved = await this.withUpcConflict(dto.upcCode, () =>
+      this.products.save(product),
+    );
     return this.findOne(saved.id);
+  }
+
+  /**
+   * Updates every field of an existing product (404 otherwise) with the same rules as
+   * create. Keeping its own UpcCode is fine; taking another product's is a 409.
+   * Audit fields are stored as sent; missing ones keep dateAdded/addedBy and set
+   * updatedDate to now and modifiedBy to the token user.
+   */
+  async update(
+    id: number,
+    dto: UpdateProductDto,
+    user: JwtPayload,
+  ): Promise<ProductView> {
+    const current = await this.findEntity(id);
+    await this.categories.assertClassification(
+      dto.categoryCode,
+      dto.subCategoryCode,
+    );
+    await this.assertUpcAvailable(dto.upcCode, id);
+
+    const dateAdded = dto.dateAdded
+      ? parseIsoUtc(dto.dateAdded)!
+      : current.dateAdded;
+    // Never default to a date earlier than dateAdded (some CSV dates are in the future).
+    const updatedDate = dto.updatedDate
+      ? parseIsoUtc(dto.updatedDate)!
+      : new Date(Math.max(Date.now(), dateAdded.getTime()));
+    this.assertDateOrder(dateAdded, updatedDate);
+
+    await this.withUpcConflict(dto.upcCode, () =>
+      this.products.update(id, {
+        upcCode: dto.upcCode,
+        upcDescription: dto.upcDescription ?? '',
+        subCategoryCode: dto.subCategoryCode,
+        dateAdded,
+        updatedDate,
+        addedBy: dto.addedBy ?? current.addedBy,
+        modifiedBy: dto.modifiedBy ?? user.username,
+      }),
+    );
+    return this.findOne(id);
   }
 
   /** 404 with a clear message when the product does not exist (HU-02 #3). */
@@ -82,8 +126,14 @@ export class ProductsService {
     return product;
   }
 
-  private async assertUpcAvailable(upcCode: string): Promise<void> {
-    if (await this.products.existsBy({ upcCode })) {
+  /** 409 if another product (any product but `exceptId`) already uses the UPC. */
+  private async assertUpcAvailable(
+    upcCode: string,
+    exceptId?: number,
+  ): Promise<void> {
+    const where =
+      exceptId === undefined ? { upcCode } : { upcCode, id: Not(exceptId) };
+    if (await this.products.existsBy(where)) {
       throw new ConflictException(`upcCode ${upcCode} already exists`);
     }
   }
@@ -97,19 +147,20 @@ export class ProductsService {
   }
 
   /**
-   * The unique constraint is the final guard: if two requests create the same UPC at
-   * the same time, the second insert fails in the database and still gets a 409.
+   * The unique constraint is the final guard: if two requests write the same UPC at
+   * the same time, the second write fails in the database and still gets a 409.
    */
-  private async saveOrConflict(product: Product): Promise<Product> {
+  private async withUpcConflict<T>(
+    upcCode: string,
+    write: () => Promise<T>,
+  ): Promise<T> {
     try {
-      return await this.products.save(product);
+      return await write();
     } catch (error) {
       const code = (error as { driverError?: { code?: string } }).driverError
         ?.code;
       if (error instanceof QueryFailedError && code === UNIQUE_VIOLATION) {
-        throw new ConflictException(
-          `upcCode ${product.upcCode} already exists`,
-        );
+        throw new ConflictException(`upcCode ${upcCode} already exists`);
       }
       throw error;
     }
