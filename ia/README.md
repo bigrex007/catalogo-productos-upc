@@ -29,6 +29,10 @@ This folder documents how AI was used during the assessment, as required by the 
 | 7 | Delete is `GET /products/:id/delete`; since a browser GET can't carry a body, its token is read from `Authorization: Bearer` | **Accepted** | Resolves a contradiction in the brief; documented as an assumption. |
 | 8 | Commit plan of ~33 Conventional Commits, mandatory stories first, extras last | **Accepted** | |
 | 9 | AI committed the first two units directly | **Modified** | I required code review before any commit; the commits were soft-reset, reviewed and recommitted. |
+| 10 | First commit messages were short and generic (`chore: add docker-compose, env files and source CSV`) | **Modified** | I asked for messages that say concretely what was done, like the brief's examples. The two pushed commits were reworded (content unchanged) and every planned message was rewritten. |
+| 11 | Commit directly on the AI's own working branch | **Modified** | I create one branch per phase (`initialize-project`, `project-api-scaffolding`, …), open the PRs and merge into `main` myself. |
+| 12 | Scaffold with the latest NestJS CLI (v12: ESM-only, Vitest) | **Discarded** | The AI flagged that HU-E1 asks for Jest and that Jest on ESM is experimental. I chose NestJS 11 (still maintained, CommonJS, Jest by default). |
+| 13 | `CLAUDE.md` at the repository root with the assessment rules (stack, `ia/`, commits, review workflow) | **Accepted** | I asked for it so every AI session follows the same rules. |
 
 ## Structure
 

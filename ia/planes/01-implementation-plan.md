@@ -19,6 +19,7 @@ Repo state: `bigrex007/catalogo-productos-upc` has only an initial commit (READM
 | Language | **All English** (commits, README, ia/, code, UI). |
 | Repo layout | Two independent apps, `api/` and `web/`, each with its own package.json; compose and data at the root. No workspace tooling, to keep risk low. |
 | Package manager | npm. |
+| NestJS version | **NestJS 11** (CommonJS, Jest). The v12 CLI generates ESM + Vitest, and HU-E1 asks for Jest. |
 
 ## CSV analysis (expected outcome under strict reject)
 There are 120 data rows: ids 1–100, a duplicate id 2, a second id 50, and ids 101–118.
@@ -117,64 +118,67 @@ src/components/ConfirmDelete.tsx
 - The manager role sees no create/edit/delete controls. The API enforces the same rules independently.
 - Port 3001.
 
-## Commit plan (Conventional Commits, English, push after each phase)
-**Phase 0 – Setup**
-1. `chore: add docker-compose, env files and source CSV` (root `.env` committed as the spec requires; `.env.example`; `.gitignore`)
-2. `docs(ia): add ia/ folder with initial prompt and plan`
+## Commit plan (Conventional Commits, English)
+Revised after review: each message says concretely what was done, like the brief's examples. Each phase goes on its own branch, created by the user, who opens the PR and merges. Nothing is committed without the user's review (see `CLAUDE.md`).
 
-**Phase 1 – API foundation**
+**Phase 0 – Setup** (branch `initialize-project`, merged)
+1. `chore(db): add PostgreSQL docker-compose, .env configuration and productos.csv source data`
+2. `docs(ia): document planning prompt, AI decision log and implementation plan`
 
-3. `chore(api): scaffold NestJS application`
-4. `feat(api): configure TypeORM with env-based config and migrations`
-5. `feat(db): add catalog and users schema migration`
-6. `feat(db): add load audit tables migration`
+**Phase 1 – API foundation** (branch `project-api-scaffolding`)
+- `docs: add CLAUDE.md with mandatory stack, ia/ folder and commit rules for AI agents`
+- `docs(ia): log review workflow, commit message rules and NestJS 11 decision`
+3. `chore(api): scaffold NestJS 11 project with strict TypeScript, Jest and CORS on port 3000`
+4. `feat(api): configure TypeORM PostgreSQL connection from environment variables`
+5. `feat(db): create migration for categories, subcategories, products and users tables`
+6. `feat(db): create migration for load runs, raw CSV rows and rejections tables`
 
 **Phase 2 – HU-01 initial load**
 
-7. `feat(load): add CSV reader and strict row validator`
-8. `test(load): cover row validator with dirty CSV cases`
-9. `feat(load): add idempotent load service with summary`
-10. `feat(load): expose load via npm script and POST /load`
-11. `feat(load): seed admin and manager users`
+7. `feat(load): add CSV reader and strict row validator with rejection reasons`
+8. `test(load): cover row validator with the dirty rows from productos.csv`
+9. `feat(load): add idempotent load service that returns a summary of loaded records`
+10. `feat(load): expose initial load as npm run load and POST /load without token`
+11. `feat(load): create admin and manager users during the initial load`
 
-**Phase 3 – HU-03 auth**
+**Phase 3 – HU-03 authentication**
 
-12. `feat(auth): add GET /auth/login issuing HS256 token`
-13. `feat(auth): add JWT guard reading bearer or body token`
-14. `feat(auth): add roles guard and Roles decorator`
+12. `feat(auth): add GET /auth/login returning a JWT HS256 signed with X-Jwt-Secret`
+13. `feat(auth): add JWT guard reading the Bearer token on GET and body token on mutations`
+14. `feat(auth): add roles guard returning 403 when manager creates, edits or deletes`
 
 **Phase 4 – HU-02/04 API**
 
-15. `feat(categories): add read-only categories and subcategories endpoints`
-16. `feat(products): add list and detail endpoints with ISO 8601 UTC dates`
-17. `feat(products): add create with required fields and unique UPC`
-18. `feat(products): add update via PUT and PATCH`
-19. `feat(products): add delete via GET /products/:id/delete`
-20. `feat(api): add global exception filter with technical error detail`
+15. `feat(categories): add read-only GET /categories and GET /categories/:categoryCode/subcategories`
+16. `feat(products): add GET /products and GET /products/:id with ISO 8601 UTC dates`
+17. `feat(products): add POST /products with required field validation and unique UPC (409)`
+18. `feat(products): add PUT and PATCH /products/:id with subcategory-category validation`
+19. `feat(products): add GET /products/:id/delete returning 404 for unknown ids`
+20. `feat(api): add global exception filter returning full technical error detail`
 
 **Phase 5 – Front**
 
 21. `chore(web): scaffold Next.js app on port 3001`
-22. `feat(web): add API client and auth context with localStorage`
-23. `feat(web): add login page and logout`
-24. `feat(web): add products table with role-based actions`
+22. `feat(web): add API client sending X-Jwt-Secret and storing the token in localStorage`
+23. `feat(web): add login page and logout that discards the token`
+24. `feat(web): add products table hiding create, edit and delete for manager`
 25. `feat(web): add product detail page`
-26. `feat(web): add product create/edit form with validation`
-27. `feat(web): add delete confirmation`
+26. `feat(web): add product form with required fields and duplicate UPC check`
+27. `feat(web): ask for confirmation before deleting a product`
 
 **Phase 6 – Docs (safe submission point: all mandatory work done)**
 
-28. `docs: add README with setup, load, credentials and decisions`
+28. `docs: document setup, initial load, test credentials and decisions in README`
 
 **Phase 7 – Extras (only if time allows)**
 
-29. `test(api): add unit tests for product rules, login and roles` (HU-E1)
-30. `feat(health): add /health endpoint with database check` (HU-E2)
-31. `chore(docker): add API image and compose service with healthcheck` (HU-E2; `--profile app`)
-32. `feat(web): reload subcategories on category change and reset selection` (HU-E3)
-33. `docs(ia): document prompts, accepted/modified/discarded AI output`
+29. `test(api): add Jest tests for required fields, unique UPC, login and roles` (HU-E1)
+30. `feat(health): add GET /health reporting API and database status` (HU-E2)
+31. `chore(docker): add API service to docker-compose using /health as healthcheck` (HU-E2)
+32. `feat(web): reload subcategories and clear selection when category changes` (HU-E3)
+33. `docs(ia): document prompts and accepted, modified and discarded AI output`
 
-Each commit must build and run on its own. A fix found later gets its own `fix(...)` commit; we don't amend.
+A later correction gets its own `fix(...)` commit.
 
 ## ia/ folder (15% of score)
 - `ia/README.md`: tools used (Claude Code), the workflow (plan → review → implement per commit), and an accepted/modified/discarded log. Example entry: I recommended security mitigations, the user chose literal compliance, and the README explains why. Other entries: the strict-reject choice, TypeORM over Prisma, and the delete-token extraction decision.
