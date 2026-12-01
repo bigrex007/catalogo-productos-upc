@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { ErrorMessage } from "@/components/error-message";
 import { Loading } from "@/components/loading";
 import { ProductsTable } from "@/components/products-table";
+import { SavedBanner } from "@/components/saved-banner";
 import { useProducts } from "@/hooks/use-products";
 import { useAuth } from "@/lib/auth";
 
@@ -25,6 +27,11 @@ export default function ProductsPage() {
           </Link>
         )}
       </div>
+
+      {/* useSearchParams needs a Suspense boundary (Next.js docs, useSearchParams). */}
+      <Suspense fallback={null}>
+        <SavedBanner />
+      </Suspense>
 
       {state.status === "loading" && <Loading label="Loading products…" />}
       {state.status === "error" && <ErrorMessage error={state.error} />}
