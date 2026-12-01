@@ -34,7 +34,7 @@ interface ErrorBody {
  * Any other error is unexpected: the response includes the full technical message
  * and detail (error name, stack and, for database errors, the PostgreSQL code,
  * detail, constraint and query), as HU-02 #10 requires so support can identify it.
- * Exposing internals is a documented risk of following the brief literally.
+ * Exposing internals is risk R7 in docs/KNOWN_RISKS.md.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {

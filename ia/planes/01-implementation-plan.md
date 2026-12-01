@@ -13,7 +13,7 @@ Repo state: `bigrex007/catalogo-productos-upc` has only an initial commit (READM
 ## Decisions (confirmed with user)
 | Topic | Decision |
 |---|---|
-| Spec security traps | **Literal compliance**: plaintext-readable passwords, API signs and verifies with the `X-Jwt-Secret` it receives, no token expiry, credentials in the GET query, delete via GET, login errors that say whether the user exists or the password is wrong, full technical error detail in responses, CORS `*`. Every risk is documented in README "Assumptions & decisions" and in the defense. Two things are not deviations, just correctness, and we still do them: restrict `algorithms: ['HS256']` on verify (blocks `alg:none`), and use parameterized queries. |
+| Spec security traps | **Literal compliance**: plaintext-readable passwords, API signs and verifies with the `X-Jwt-Secret` it receives, no token expiry, credentials in the GET query, delete via GET, login errors that say whether the user exists or the password is wrong, full technical error detail in responses, CORS `*`. Every risk is documented in `docs/KNOWN_RISKS.md` (R1–R14, with severity), linked from the README, and discussed in the defense. Two things are not deviations, just correctness, and we still do them: restrict `algorithms: ['HS256']` on verify (blocks `alg:none`), and use parameterized queries. |
 | Dirty CSV | **Strict reject**: every row is kept verbatim in a raw table, so nothing is lost. Only fully valid rows enter the catalog. Every anomaly is rejected with a stored reason. |
 | ORM | **TypeORM** with explicit migrations (`synchronize: false`). |
 | Language | **All English** (commits, README, ia/, code, UI). |

@@ -8,7 +8,7 @@ export const JWT_ALGORITHM = 'HS256' as const;
 
 /**
  * Reads the secret the Front sent. The API signs and verifies tokens with the secret
- * it receives, as the brief requires (risk documented in the README).
+ * it receives, as the brief requires (risks R1/R2 in docs/KNOWN_RISKS.md).
  */
 export function requireJwtSecret(value: string | string[] | undefined): string {
   const secret = Array.isArray(value) ? value[0] : value;
