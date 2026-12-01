@@ -54,8 +54,7 @@ Open point to watch: the strict rule rejects 107 and 108 only for whitespace and
 - `products(id serial PK, source_id int NULL, upc_code BIGINT UNIQUE NOT NULL CHECK 0..999999999999, upc_description varchar NOT NULL default '', sub_category_code FK NOT NULL, date_added timestamptz, updated_date timestamptz, added_by, modified_by)`, with an index on `sub_category_code`. The category is reached through the subcategory (normalized). The API still receives and validates `categoryCode`.
 - `users(id, username UNIQUE, password text, role CHECK in ('admin','manager'))`
 - `load_runs(id, started_at, finished_at, file_hash, summary jsonb)`
-- `csv_raw_rows(id, line_number, raw_line, content_hash, UNIQUE(line_number, content_hash))`
-- `load_rejections(raw_row_id FK UNIQUE, reasons text[])`
+- `csv_raw_rows(id, line_number, raw_line, content_hash, status loaded|duplicate|rejected, rejection_reasons text[], load_run_id FK, UNIQUE(line_number, content_hash))`. Revised during implementation: the originally planned `load_rejections` table was merged into this one (see `ia/README.md` #15).
 
 UPC: a TypeORM transformer maps BIGINT ↔ a 12-char zero-padded string. The API always exposes `upcCode` as a string.
 
@@ -131,7 +130,7 @@ Revised after review: each message says concretely what was done, like the brief
 3. `chore(api): scaffold NestJS 11 project with strict TypeScript, Jest and CORS on port 3000`
 4. `feat(api): configure TypeORM PostgreSQL connection from environment variables`
 5. `feat(db): create migration for categories, subcategories, products and users tables`
-6. `feat(db): create migration for load runs, raw CSV rows and rejections tables`
+6. `feat(db): create migration for load runs and raw CSV rows with rejection reasons`
 
 **Phase 2 – HU-01 initial load**
 
