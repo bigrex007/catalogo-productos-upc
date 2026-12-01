@@ -49,6 +49,7 @@ This folder documents how AI was used during the assessment, as required by the 
 | 27 | Collect the scattered risk notes into a "Known risks" table in the plan | **Modified** | I asked for a dedicated file with detailed explanations (why each risk happens, severity). It became `docs/KNOWN_RISKS.md` with 14 risks. The two most serious ones were verified against the running API first. |
 | 28 | Fix R1+R2 by keeping the `X-Jwt-Secret` header but hiding the secret: the API validates it against its own `JWT_SECRET`, and a Next.js server-side proxy adds it | **Accepted** (this reverses part of decision #1) | After reading the risk register, I decided the two Critical risks were not acceptable. The AI showed they must be fixed together. This option keeps the brief's header contract, while dropping the header would break HU-03 #1. |
 | 29 | Strip the query string from error `path` so a failed login never echoes the password | **Accepted** | Found while verifying the R1 fix. Before committing, I asked for a thorough regression check (42/42 end-to-end checks; baseline 40/42, differing only in the two intended R1 changes). |
+| 30 | Read `localStorage` in `useEffect` + `setState` for the session | **Modified** (the AI, after a lint failure) | The React lint rule flags this as cascading renders. It was rewritten with `useSyncExternalStore`, which also handles the not-yet-hydrated state and tab sync. |
 
 ## Structure
 
