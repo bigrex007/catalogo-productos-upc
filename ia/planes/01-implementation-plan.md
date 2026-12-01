@@ -178,7 +178,7 @@ Revised after review: each message says concretely what was done, like the brief
     - `test(api): boot the full app against PostgreSQL in an e2e test` (added: covers the startup gap found in the R1 fix)
 31. `chore(docker): add API image and compose service using /health as healthcheck` (HU-E2, `app` profile)
 32. ~~`feat(web): reload subcategories and clear selection when category changes` (HU-E3)~~ **Delivered in unit 26**: HU-02 #6 already requires the subcategory list to match the chosen category, so the form loads `/categories/:code/subcategories` on every category change and clears the previous selection (verified by browser tests).
-33. `docs(ia): document prompts and accepted, modified and discarded AI output`
+33. `docs(ia): summarize the AI-assisted process, decisions and verification` (delivered: final `ia/README.md` with the numbers, the review impact, the defects caught by verification, the decision log and a prompt index)
 
 A later correction gets its own `fix(...)` commit.
 

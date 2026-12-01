@@ -39,4 +39,5 @@
   - Edit is prefilled, keeps `dateAdded`/`addedBy` and stamps `modifiedBy`; another product's UPC is rejected; PUT is sent; the edit confirmation shows; the list shows the edited values.
   - Manager on `/new` and `/edit` sees "Not allowed".
 - The test product was deleted afterwards (106 products).
+- **Probe mishap (added in the final `ia/` review):** the first "with the fix" run of the stale-form probe ran against the unfixed file. The script had changed directory, so the copy that restored the fixed file failed, and the probe printed the old draft again. The AI noticed the failed copy, restored the file by absolute path, rebuilt, and only then reported `""` with the fix.
 - **Test fixes along the way:** two runs failed on test selectors (an ambiguous `role=status`, and hidden preserved pages matching). They were scoped to visible elements. Investigating them is what revealed the preservation bug above.
