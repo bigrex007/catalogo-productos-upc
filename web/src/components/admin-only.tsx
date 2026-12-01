@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Loading } from "@/components/loading";
 import { useAuth } from "@/lib/auth";
 
 /**
@@ -9,7 +10,9 @@ import { useAuth } from "@/lib/auth";
  * anyway; this only avoids showing a form that cannot be saved.
  */
 export function AdminOnly({ children }: { children: ReactNode }) {
-  const { isAdmin } = useAuth();
+  const { ready, isAdmin } = useAuth();
+  // Until the session is read, the role is unknown: don't flash "Not allowed" to an admin.
+  if (!ready) return <Loading />;
   if (isAdmin) return <>{children}</>;
   return (
     <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-6">

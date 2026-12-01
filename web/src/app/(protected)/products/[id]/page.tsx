@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Suspense } from "react";
 import { ErrorMessage } from "@/components/error-message";
 import { Loading } from "@/components/loading";
 import { ProductDetails } from "@/components/product-details";
@@ -11,21 +12,24 @@ import { useAuth } from "@/lib/auth";
 import { parseProductId } from "@/lib/product-id";
 
 export default function ProductDetailPage() {
-  const params = useParams<{ id: string }>();
-  const id = parseProductId(params.id);
-
   return (
     <div className="space-y-4">
       <Link href="/products" className="text-sm text-indigo-700 hover:underline">
         ← Back to products
       </Link>
-      {id === null ? (
-        <NotFound message={`"${params.id}" is not a valid product id.`} />
-      ) : (
-        <ProductDetail id={id} />
-      )}
+      {/* useParams reads URL data: Next.js 16 requires it inside <Suspense> when prerendering. */}
+      <Suspense fallback={<Loading label="Loading product…" />}>
+        <ProductFromUrl />
+      </Suspense>
     </div>
   );
+}
+
+function ProductFromUrl() {
+  const params = useParams<{ id: string }>();
+  const id = parseProductId(params.id);
+  if (id === null) return <NotFound message={`"${params.id}" is not a valid product id.`} />;
+  return <ProductDetail id={id} />;
 }
 
 function ProductDetail({ id }: { id: number }) {
