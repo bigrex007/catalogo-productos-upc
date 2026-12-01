@@ -41,6 +41,8 @@ This folder documents how AI was used during the assessment, as required by the 
 | 19 | A4: a reload never overwrites products already in the catalog | **Accepted** | Kept as is; I asked for a detailed explanation. |
 | 20 | A5: every load resets the two documented users' password and role, so the README credentials always work | **Accepted** | I asked for a detailed explanation first (scenarios: manual password change, role change, reinstall). Products keep A4 (never overwritten), while the two users are fixed setup data. |
 | 21 | Use the latest `@nestjs/jwt` / `@nestjs/typeorm` (v12) | **Discarded** (by the AI, after tests failed) | Both are ESM-only and Jest (CommonJS) cannot load them. Switched to the Nest 11 versions, consistent with decision #12 (NestJS 11 + Jest). |
+| 22 | My tsconfig commit added `"ignoreDeprecations": "6.0"` | **Modified** | I approved the AI's follow-up fix. The project's TypeScript is 5.9.3, where that value breaks the build and the tests. Proposed instead: remove the unused `baseUrl`, add `"types": ["node", "jest"]` and keep `rootDir`. Works on TypeScript 5.9 and 6. |
+| 23 | Strip `token` from product bodies with the global `ValidationPipe` (`whitelist`) instead of declaring it in the DTOs, as the plan said | **Accepted** (change from the plan) | The guard reads it first. The DTOs only describe product fields. I asked for the change to be documented: it is in the plan (auth flow, marked "Revised in unit 13"), in comments in `main.ts` and `jwt-auth.guard.ts`, and in `ia/prompts/11-jwt-guard.md`. |
 
 ## Structure
 
