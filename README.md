@@ -211,8 +211,9 @@ Validation errors list every field in `message`. Unexpected errors (500) also in
 
 ```bash
 cd api
-npm test            # Jest unit + HTTP integration tests (no database needed)
-npm run test:e2e    # boots the real app against PostgreSQL (needs `docker compose up -d`)
+npm test            # 150 Jest unit + HTTP integration tests (18 suites, no database needed)
+npm run test:cov    # same, with a coverage report in api/coverage/
+npm run test:e2e    # 6 tests that boot the real app against PostgreSQL (needs `docker compose up -d`)
 npm run lint
 ```
 
@@ -222,16 +223,24 @@ npm run lint
 npm run build       # type-check + production build
 ```
 
-The API tests cover:
-- the CSV reader and strict validator, using the real dirty rows of `productos.csv`;
-- the load planner (duplicates, UPC conflicts, the 106/1/13 result);
-- the product rules (required fields, unique UPC, subcategory ∈ category, date order, 404/409);
-- login, both guards (401 before 403, roles, token placement, forged-token rejection) and the route wiring;
-- the error filter and the environment validation.
+**HU-E1 coverage.** The brief asks for at least required fields, unique UPC, login and role permissions:
 
-The e2e suite (`api/test/app.e2e-spec.ts`) starts the real `AppModule`, with config, TypeORM, migrations and every module, set up exactly like `main.ts`. It checks `/health`, the catalog, 401/403/400 and the R1 fix against the real database, so a module that fails to start is caught even when every unit test passes.
+| Criterion | Where it is tested | Examples |
+|---|---|---|
+| **Required fields** | `products/products.create.spec.ts`, `products/products.update.spec.ts`, `load/csv/row-validator.spec.ts`, `test/app.e2e-spec.ts` | A 400 names every missing field (`upcCode`, `categoryCode`, `subCategoryCode`); UPC must be exactly 12 digits (not 11, not `4.24E+11`, not a JSON number); ISO dates only; each dirty CSV row rejected with its reason |
+| **Unique UPC** | `products/products.create.spec.ts`, `products/products.update.spec.ts`, `load/load-planner.spec.ts`, `common/filters/all-exceptions.filter.spec.ts`, `common/transformers/upc.transformer.spec.ts` | 409 before saving; 409 when a concurrent write hits the DB constraint; editing to another product's UPC → 409, keeping its own is fine; in-file conflict (row 101 vs. Id 9); leading zeros kept |
+| **Login** | `auth/auth.service.spec.ts`, `auth/auth.controller.spec.ts`, `test/app.e2e-spec.ts` | HS256 token with role and no expiration; "User does not exist" / "Incorrect password"; 400 per missing parameter; 401 without or with a wrong `X-Jwt-Secret`; an injected `role` query parameter is ignored |
+| **Role permissions** | `auth/guards/roles.guard.spec.ts`, `auth/guards/guards.integration.spec.ts`, `auth/guards/jwt-auth.guard.spec.ts`, `products/products.controller.spec.ts`, `test/app.e2e-spec.ts` | Manager → 403 on create/edit/delete, admin allowed; 401 always before 403; every product route declares the right roles; forged and `alg: none` tokens rejected |
+
+Also covered:
+- the CSV reader (quoted commas, CRLF, BOM) and the load planner (106/1/13 on the real file);
+- categories, product queries and the `:id` validation;
+- the error filter (shape, 500 detail, database error mapping, no query string echoed);
+- the environment validation.
 
 During development, each Front screen was also verified with Playwright against the real API: 77 browser checks. The scripts are not part of the repository; the results are logged in `ia/prompts/`.
+
+The e2e suite (`api/test/app.e2e-spec.ts`) starts the real `AppModule`, with config, TypeORM, migrations and every module, set up exactly like `main.ts`. It checks `/health`, the catalog, 401/403/400 and the R1 fix against the real database, so a module that fails to start is caught even when every unit test passes.
 
 ## Health check and Docker
 
