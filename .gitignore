@@ -7,3 +7,4 @@ coverage/
 # .env is committed on purpose (assessment requirement); keep local overrides out
 .env.local
 .env.*.local
+*.tsbuildinfo
