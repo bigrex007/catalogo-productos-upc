@@ -175,7 +175,8 @@ Revised after review: each message says concretely what was done, like the brief
 
 29. `test(api): add Jest tests for required fields, unique UPC, login and roles` (HU-E1)
 30. `feat(health): add GET /health reporting API and database status` (HU-E2)
-31. `chore(docker): add API service to docker-compose using /health as healthcheck` (HU-E2)
+    - `test(api): boot the full app against PostgreSQL in an e2e test` (added: covers the startup gap found in the R1 fix)
+31. `chore(docker): add API image and compose service using /health as healthcheck` (HU-E2, `app` profile)
 32. ~~`feat(web): reload subcategories and clear selection when category changes` (HU-E3)~~ **Delivered in unit 26**: HU-02 #6 already requires the subcategory list to match the chosen category, so the form loads `/categories/:code/subcategories` on every category change and clears the previous selection (verified by browser tests).
 33. `docs(ia): document prompts and accepted, modified and discarded AI output`
 
