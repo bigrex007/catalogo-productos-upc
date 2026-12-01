@@ -53,6 +53,8 @@ This folder documents how AI was used during the assessment, as required by the 
 | 31 | Keep Next.js 16's default `cacheComponents`, and key the new/edit forms on `useRouter().bfcacheId` | **Accepted** | With `cacheComponents`, Next keeps up to 3 visited pages mounted but hidden (React `<Activity>`). The AI proved a real bug: re-opening "New product" showed the previous draft. Keying on `bfcacheId` (per the bundled docs) gives a fresh form on each navigation, while back/forward still restores it. Alternative: turn `cacheComponents` off. |
 | 32 | Deliver HU-E3 (dependent category → subcategory with selection reset) inside unit 26 instead of a separate commit | **Accepted** | HU-02 #6 already needs it. A separate E3 commit would mean first building something worse on purpose. |
 | 33 | Fix the Next.js "instant navigation" insight by always rendering the protected layout's children (not by `export const instant = false`) | **Accepted** | The layout was dropping every protected page from the server shell. Rendering them also exposed a real `next build` failure (`useParams` outside `<Suspense>`), now fixed. |
+| 34 | Put the containerized API under a compose **profile** (`app`) instead of always starting it | **Accepted** (approved with the commit) | Keeps the README's `docker compose up -d` (database only) and the local `npm run start:dev` workflow unchanged, with no port clash on 3000. |
+| 35 | Add an e2e test that boots the real `AppModule`, sharing setup with `main.ts` (`configureApp`) | **Accepted** (approved with the commit) | Closes the gap from the R1 fix (a startup failure no test caught) and makes `npm run test:e2e` meaningful. |
 
 ## Structure
 
