@@ -47,6 +47,8 @@ This folder documents how AI was used during the assessment, as required by the 
 | 25 | A6: on create, store the audit fields exactly as the client sends them (HU-02 #7), defaulting missing ones to now and the token user | **Accepted** | I asked for a detailed explanation (normal use, minimal API call, a client misreporting). It follows the brief literally; the audit-trust risk goes in the README. |
 | 26 | A7: accept gaps in product ids (reloads consume sequence values). The AI also offered a small `fix(load)` that only inserts missing UPCs, so reloads stop consuming ids. | **Accepted as is; the fix was discarded** | Ids stay unique and the business key is `upcCode`. Documented as cosmetic. |
 | 27 | Collect the scattered risk notes into a "Known risks" table in the plan | **Modified** | I asked for a dedicated file with detailed explanations (why each risk happens, severity). It became `docs/KNOWN_RISKS.md` with 14 risks. The two most serious ones were verified against the running API first. |
+| 28 | Fix R1+R2 by keeping the `X-Jwt-Secret` header but hiding the secret: the API validates it against its own `JWT_SECRET`, and a Next.js server-side proxy adds it | **Accepted** (this reverses part of decision #1) | After reading the risk register, I decided the two Critical risks were not acceptable. The AI showed they must be fixed together. This option keeps the brief's header contract, while dropping the header would break HU-03 #1. |
+| 29 | Strip the query string from error `path` so a failed login never echoes the password | **Accepted** | Found while verifying the R1 fix. Before committing, I asked for a thorough regression check (42/42 end-to-end checks; baseline 40/42, differing only in the two intended R1 changes). |
 
 ## Structure
 
