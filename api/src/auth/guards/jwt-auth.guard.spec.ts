@@ -1,11 +1,16 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { JwtSecretValidator } from '../jwt-secret';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 describe('JwtAuthGuard', () => {
   const secret = 'front-secret';
   const jwt = new JwtService();
-  const guard = new JwtAuthGuard(jwt);
+  const validator = new JwtSecretValidator({
+    getOrThrow: () => secret,
+  } as unknown as ConfigService);
+  const guard = new JwtAuthGuard(jwt, validator);
   const sign = (payload: object, key = secret) =>
     jwt.sign(payload, { secret: key, algorithm: 'HS256' });
   const adminToken = sign({
@@ -97,5 +102,37 @@ describe('JwtAuthGuard', () => {
     ],
   ])('rejects a token %s', async (_label, token) => {
     await expect401(get({ authorization: `Bearer ${token}` }), 'Invalid token');
+  });
+
+  describe('X-Jwt-Secret must match the API secret (fix for R1)', () => {
+    it('rejects a valid token when the header carries another secret', async () => {
+      await expect401(
+        {
+          method: 'GET',
+          headers: {
+            'x-jwt-secret': 'attacker-chosen',
+            authorization: `Bearer ${adminToken}`,
+          },
+        },
+        'Invalid X-Jwt-Secret header',
+      );
+    });
+
+    it('rejects a token forged with a secret chosen by the caller, even if the header matches it', async () => {
+      const forged = sign(
+        { sub: 999, username: 'attacker', role: 'admin' },
+        'attacker-chosen',
+      );
+      await expect401(
+        {
+          method: 'GET',
+          headers: {
+            'x-jwt-secret': 'attacker-chosen',
+            authorization: `Bearer ${forged}`,
+          },
+        },
+        'Invalid X-Jwt-Secret header',
+      );
+    });
   });
 });

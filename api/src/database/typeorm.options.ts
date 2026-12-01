@@ -1,6 +1,6 @@
 import { join } from 'path';
 import { DataSourceOptions } from 'typeorm';
-import { validateEnv } from '../config/env.validation';
+import { validateDatabaseEnv } from '../config/env.validation';
 
 // Running from src/ (ts-node: CLI, tests) loads .ts files; running from dist/ loads .js.
 // Matching on the extension avoids picking up the compiled .d.ts files.
@@ -13,7 +13,7 @@ const ext = __filename.endsWith('.ts') ? 'ts' : 'js';
 export function buildTypeOrmOptions(
   env: Record<string, unknown>,
 ): DataSourceOptions {
-  const config = validateEnv(env);
+  const config = validateDatabaseEnv(env);
   return {
     type: 'postgres',
     host: config.DB_HOST,
