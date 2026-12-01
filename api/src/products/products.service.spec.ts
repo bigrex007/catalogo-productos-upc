@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
+import { CategoriesService } from '../categories/categories.service';
 import { SubCategory } from '../categories/entities/subcategory.entity';
 import { toProductView } from './dto/product-view';
 import { Product } from './entities/product.entity';
@@ -46,6 +47,7 @@ describe('ProductsService queries', () => {
   };
   const service = new ProductsService(
     repository as unknown as Repository<Product>,
+    {} as CategoriesService,
   );
 
   it('lists every product with its subcategory, ordered by id', async () => {

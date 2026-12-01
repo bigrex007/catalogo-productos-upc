@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { CategoriesService } from './categories.service';
 import { Category } from './entities/category.entity';
@@ -17,7 +17,13 @@ describe('CategoriesService', () => {
       .mockResolvedValue([
         { code: 'LAC-LEC', name: 'LAC-LEC', categoryCode: 'LAC' },
       ]),
+    findOneBy: jest.fn(({ code }: { code: string }) =>
+      Promise.resolve(
+        code === 'LAC-LEC' ? { code, categoryCode: 'LAC' } : null,
+      ),
+    ),
   };
+
   const service = new CategoriesService(
     categories as unknown as Repository<Category>,
     subCategories as unknown as Repository<SubCategory>,
@@ -45,5 +51,33 @@ describe('CategoriesService', () => {
     await expect(service.findSubCategories('XXX')).rejects.toEqual(
       new NotFoundException('Category XXX does not exist'),
     );
+  });
+
+  describe('assertClassification', () => {
+    it('accepts a subcategory of the category', async () => {
+      await expect(
+        service.assertClassification('LAC', 'LAC-LEC'),
+      ).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['XXX', 'LAC-LEC', 'categoryCode XXX does not exist'],
+      ['LAC', 'LAC-XXX', 'subCategoryCode LAC-XXX does not exist'],
+    ])('rejects %s / %s with 400', async (category, subCategory, message) => {
+      await expect(
+        service.assertClassification(category, subCategory),
+      ).rejects.toEqual(new BadRequestException(message));
+    });
+
+    it('rejects a subcategory of another category with 400 (HU-02 #6)', async () => {
+      categories.existsBy.mockResolvedValueOnce(true);
+      await expect(
+        service.assertClassification('BEB', 'LAC-LEC'),
+      ).rejects.toEqual(
+        new BadRequestException(
+          'subCategoryCode LAC-LEC does not belong to categoryCode BEB',
+        ),
+      );
+    });
   });
 });

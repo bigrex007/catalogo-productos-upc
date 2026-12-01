@@ -1,6 +1,10 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import type { JwtPayload } from '../auth/auth.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { CreateProductDto } from './dto/create-product.dto';
 import { ProductView } from './dto/product-view';
 import { ProductIdPipe } from './pipes/product-id.pipe';
 import { ProductsService } from './products.service';
@@ -22,5 +26,15 @@ export class ProductsController {
   @Get(':id')
   findOne(@Param('id', ProductIdPipe) id: number): Promise<ProductView> {
     return this.productsService.findOne(id);
+  }
+
+  /** Admin only (manager gets 403). Token in the body as `token`. */
+  @Post()
+  @Roles('admin')
+  create(
+    @Body() dto: CreateProductDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ProductView> {
+    return this.productsService.create(dto, user);
   }
 }

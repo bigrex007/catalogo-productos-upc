@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './entities/category.entity';
@@ -43,5 +47,33 @@ export class CategoriesService {
       where: { categoryCode },
       order: { code: 'ASC' },
     });
+  }
+
+  /**
+   * Business rule: the subcategory must exist and belong to the given category
+   * (HU-02 #6). Checked against the subcategories table, not the code prefix.
+   */
+  async assertClassification(
+    categoryCode: string,
+    subCategoryCode: string,
+  ): Promise<void> {
+    if (!(await this.categories.existsBy({ code: categoryCode }))) {
+      throw new BadRequestException(
+        `categoryCode ${categoryCode} does not exist`,
+      );
+    }
+    const subCategory = await this.subCategories.findOneBy({
+      code: subCategoryCode,
+    });
+    if (!subCategory) {
+      throw new BadRequestException(
+        `subCategoryCode ${subCategoryCode} does not exist`,
+      );
+    }
+    if (subCategory.categoryCode !== categoryCode) {
+      throw new BadRequestException(
+        `subCategoryCode ${subCategoryCode} does not belong to categoryCode ${categoryCode}`,
+      );
+    }
   }
 }
