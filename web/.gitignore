@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files: .env is committed on purpose (the brief asks for a ready-to-run setup);
+# local overrides stay out.
+.env*.local
 
 # vercel
 .vercel
