@@ -19,6 +19,7 @@ A full-stack app to manage a catalog of products identified by a UPC code. It lo
 - [Environment variables](#environment-variables)
 - [API endpoints](#api-endpoints)
 - [Tests](#tests)
+- [Health check and Docker](#health-check-and-docker)
 - [Project structure](#project-structure)
 - [Assumptions and decisions](#assumptions-and-decisions)
 - [Known risks](#known-risks)
@@ -170,7 +171,7 @@ To load another file, set `CSV_FILE_PATH` (relative to the repository root), for
 
 ## API endpoints
 
-Every request needs the `X-Jwt-Secret` header, except `POST /load`. The Front's `/api/*` proxy adds the header automatically.
+Every request needs the `X-Jwt-Secret` header, except `POST /load` and `GET /health`. The Front's `/api/*` proxy adds the header automatically.
 
 | Method | Route | Token | Roles | Notes |
 |---|---|---|---|---|
@@ -183,6 +184,7 @@ Every request needs the `X-Jwt-Secret` header, except `POST /load`. The Front's 
 | GET | `/categories` | Bearer | admin, manager | Read-only |
 | GET | `/categories/:categoryCode/subcategories` | Bearer | admin, manager | Read-only; 404 for an unknown category |
 | POST | `/load` | – | – | Initial load (idempotent) |
+| GET | `/health` | – | – | API and database status: 200 `ok` or 503 `error` (HU-E2) |
 
 **Product shape**, the same in requests and responses:
 
@@ -209,7 +211,8 @@ Validation errors list every field in `message`. Unexpected errors (500) also in
 
 ```bash
 cd api
-npm test            # Jest unit + HTTP integration tests
+npm test            # Jest unit + HTTP integration tests (no database needed)
+npm run test:e2e    # boots the real app against PostgreSQL (needs `docker compose up -d`)
 npm run lint
 ```
 
@@ -226,7 +229,36 @@ The API tests cover:
 - login, both guards (401 before 403, roles, token placement, forged-token rejection) and the route wiring;
 - the error filter and the environment validation.
 
+The e2e suite (`api/test/app.e2e-spec.ts`) starts the real `AppModule`, with config, TypeORM, migrations and every module, set up exactly like `main.ts`. It checks `/health`, the catalog, 401/403/400 and the R1 fix against the real database, so a module that fails to start is caught even when every unit test passes.
+
 During development, each Front screen was also verified with Playwright against the real API: 77 browser checks. The scripts are not part of the repository; the results are logged in `ia/prompts/`.
+
+## Health check and Docker
+
+`GET /health` (HU-E2) reports the API and its database connection. It needs no token or secret, so Docker and monitors can call it, and it exposes only up/down information:
+
+```bash
+curl -s http://localhost:3000/health
+```
+
+```json
+{ "status": "ok", "info": { "api": { "status": "up", "uptimeSeconds": 42 }, "database": { "status": "up" } }, "error": {}, "details": { … } }
+```
+
+When the database is unreachable it answers **503**, with `"status": "error"` and `"database": { "status": "down" }`. It recovers on its own when the database is back.
+
+**API in Docker, with `/health` as its healthcheck.** `docker-compose.yml` has an optional `api` service under the `app` profile, so the default `docker compose up -d` still starts only the database:
+
+```bash
+docker compose --profile app up -d --build
+docker compose --profile app ps          # prueba-upc-api ... (healthy)
+```
+
+The container reads the same `.env`, reaches the database as `db` inside the compose network, mounts `data/` read-only for `POST /load`, and is marked **unhealthy** when `/health` fails. Stop it before running the API locally on port 3000:
+
+```bash
+docker compose --profile app stop api
+```
 
 ## Project structure
 
@@ -238,6 +270,9 @@ api/                    NestJS API
   src/load/             CSV reader, strict validator, idempotent load (CLI + POST /load)
   src/database/         TypeORM config and migrations
   src/common/           error filter, UPC transformer, date utils
+  src/health/           GET /health (API + database)
+  test/                 e2e test that boots the real app
+  Dockerfile            API image for the optional compose service
 web/                    Next.js front end
   src/app/api/[...path] server-side proxy that adds X-Jwt-Secret
   src/app/login         login page
