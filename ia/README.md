@@ -52,6 +52,7 @@ This folder documents how AI was used during the assessment, as required by the 
 | 30 | Read `localStorage` in `useEffect` + `setState` for the session | **Modified** (the AI, after a lint failure) | The React lint rule flags this as cascading renders. It was rewritten with `useSyncExternalStore`, which also handles the not-yet-hydrated state and tab sync. |
 | 31 | Keep Next.js 16's default `cacheComponents`, and key the new/edit forms on `useRouter().bfcacheId` | **Accepted** | With `cacheComponents`, Next keeps up to 3 visited pages mounted but hidden (React `<Activity>`). The AI proved a real bug: re-opening "New product" showed the previous draft. Keying on `bfcacheId` (per the bundled docs) gives a fresh form on each navigation, while back/forward still restores it. Alternative: turn `cacheComponents` off. |
 | 32 | Deliver HU-E3 (dependent category → subcategory with selection reset) inside unit 26 instead of a separate commit | **Accepted** | HU-02 #6 already needs it. A separate E3 commit would mean first building something worse on purpose. |
+| 33 | Fix the Next.js "instant navigation" insight by always rendering the protected layout's children (not by `export const instant = false`) | **Accepted** | The layout was dropping every protected page from the server shell. Rendering them also exposed a real `next build` failure (`useParams` outside `<Suspense>`), now fixed. |
 
 ## Structure
 
