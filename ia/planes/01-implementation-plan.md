@@ -173,7 +173,7 @@ Revised after review: each message says concretely what was done, like the brief
 
 **Phase 7 – Extras (only if time allows)**
 
-29. `test(api): add Jest tests for required fields, unique UPC, login and roles` (HU-E1)
+29. `test(api): add Jest tests for required fields, unique UPC, login and roles` (HU-E1). Most tests were written with their units; this unit fills the measured gaps (login endpoint, UPC transformer) and maps each HU-E1 criterion to its tests in the README.
 30. `feat(health): add GET /health reporting API and database status` (HU-E2)
     - `test(api): boot the full app against PostgreSQL in an e2e test` (added: covers the startup gap found in the R1 fix)
 31. `chore(docker): add API image and compose service using /health as healthcheck` (HU-E2, `app` profile)
