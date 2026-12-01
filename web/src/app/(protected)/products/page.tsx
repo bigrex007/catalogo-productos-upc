@@ -1,13 +1,36 @@
 "use client";
 
+import Link from "next/link";
+import { ErrorMessage } from "@/components/error-message";
+import { Loading } from "@/components/loading";
+import { ProductsTable } from "@/components/products-table";
+import { useProducts } from "@/hooks/use-products";
 import { useAuth } from "@/lib/auth";
 
-/** Placeholder until the products table (next unit). */
 export default function ProductsPage() {
-  const { user } = useAuth();
+  const { isAdmin } = useAuth();
+  const { state } = useProducts();
+
   return (
-    <h1 className="text-xl font-semibold">
-      Products <span className="text-sm font-normal text-slate-500">({user?.role})</span>
-    </h1>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">Products</h1>
+        {/* Create is admin-only; a manager does not see it (HU-04 #3). The API also returns 403. */}
+        {isAdmin && (
+          <Link
+            href="/products/new"
+            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            New product
+          </Link>
+        )}
+      </div>
+
+      {state.status === "loading" && <Loading label="Loading products…" />}
+      {state.status === "error" && <ErrorMessage error={state.error} />}
+      {state.status === "ready" && (
+        <ProductsTable products={state.products} canEdit={isAdmin} />
+      )}
+    </div>
   );
 }
