@@ -28,7 +28,7 @@
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
-    "@nestjs/typeorm": "^12.0.3",
+    "@nestjs/typeorm": "^11.0.3",
     "csv-parse": "^7.0.3",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
