@@ -28,6 +28,7 @@ function printSummary(csvPath: string, summary: LoadSummary): void {
     `  Rejected:        ${summary.rows.rejected}`,
     `  Raw rows stored: ${summary.rawRowsStored}`,
     `  Catalog totals:  ${summary.totals.categories} categories, ${summary.totals.subcategories} subcategories, ${summary.totals.products} products`,
+    `  Users ready:     ${summary.users.map((user) => `${user.username} (${user.role})`).join(', ')}`,
   ];
   for (const [title, rows] of [
     ['Duplicate rows', summary.duplicates],

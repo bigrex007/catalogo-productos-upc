@@ -5,10 +5,12 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Category } from '../categories/entities/category.entity';
 import { SubCategory } from '../categories/entities/subcategory.entity';
 import { Product } from '../products/entities/product.entity';
+import { User } from '../users/entities/user.entity';
 import { readCsv } from './csv/csv-reader';
 import { assertCsvHeader, ValidProductRow } from './csv/row-validator';
 import { CsvRawRow } from './entities/csv-raw-row.entity';
 import { LoadRun } from './entities/load-run.entity';
+import { INITIAL_USERS } from './initial-users';
 import { PlannedRow, planLoad, sha256 } from './load-planner';
 import { LoadSummary } from './load-summary';
 
@@ -52,6 +54,7 @@ export class LoadService {
       await this.upsertCatalog(manager, products);
       const inserted = await this.insertProducts(manager, products);
       const rawRowsStored = await this.storeRawRows(manager, plan, run.id);
+      await this.ensureInitialUsers(manager);
 
       const result: LoadSummary = {
         loadRunId: run.id,
@@ -65,12 +68,14 @@ export class LoadService {
         },
         products: { inserted, alreadyPresent: products.length - inserted },
         rawRowsStored,
+        users: INITIAL_USERS.map(({ username, role }) => ({ username, role })),
         rejected: this.describe(plan, 'rejected'),
         duplicates: this.describe(plan, 'duplicate'),
         totals: {
           categories: await manager.count(Category),
           subcategories: await manager.count(SubCategory),
           products: await manager.count(Product),
+          users: await manager.count(User),
         },
       };
 
@@ -123,6 +128,20 @@ export class LoadService {
         .orIgnore()
         .execute();
     }
+  }
+
+  /**
+   * Creates the admin and manager users, or resets their password and role if they
+   * already exist, so the documented credentials always work after a load.
+   */
+  private async ensureInitialUsers(manager: EntityManager): Promise<void> {
+    await manager
+      .createQueryBuilder()
+      .insert()
+      .into(User)
+      .values([...INITIAL_USERS])
+      .orUpdate(['password', 'role'], ['username'])
+      .execute();
   }
 
   /** Inserts new products; an existing UPC is left untouched. Returns how many were inserted. */
