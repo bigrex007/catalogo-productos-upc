@@ -48,7 +48,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (body.statusCode >= 500) {
       this.logger.error(
-        `${request.method} ${request.originalUrl} -> ${body.statusCode}: ${String(body.message)}`,
+        `${request.method} ${body.path} -> ${body.statusCode}: ${String(body.message)}`,
         exception instanceof Error ? exception.stack : undefined,
       );
     }
@@ -57,7 +57,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   private toBody(exception: unknown, request: Request): ErrorBody {
     const base = {
-      path: request.originalUrl,
+      // Path only, without the query string: GET /auth/login carries the password
+      // in the URL (risk R9), and it must not be echoed back or logged.
+      path: request.originalUrl.split('?')[0],
       timestamp: toIsoUtc(new Date()),
     };
 
