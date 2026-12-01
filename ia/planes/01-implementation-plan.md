@@ -49,7 +49,7 @@ Expected: **106 products, 5 categories, 17 subcategories, 13 rejected, 1 duplica
 Open point to watch: the strict rule rejects 107 and 108 only for whitespace and case. That is defensible ("we don't guess"), but trimming would be a one-line change if the user prefers it.
 
 ## Data model (TypeORM migrations)
-- `categories(code PK varchar, name)`. The name comes from a small code→name map (BEB→Beverages, …), because the CSV has none.
+- `categories(code PK varchar, name)`. The name is the code itself, because the CSV has none (A2).
 - `subcategories(code PK, category_code FK → categories, name)`
 - `products(id serial PK, source_id int NULL, upc_code BIGINT UNIQUE NOT NULL CHECK 0..999999999999, upc_description varchar NOT NULL default '', sub_category_code FK NOT NULL, date_added timestamptz, updated_date timestamptz, added_by, modified_by)`, with an index on `sub_category_code`. The category is reached through the subcategory (normalized). The API still receives and validates `categoryCode`.
 - `users(id, username UNIQUE, password text, role CHECK in ('admin','manager'))`
@@ -183,6 +183,16 @@ A later correction gets its own `fix(...)` commit.
 - `ia/README.md`: tools used (Claude Code), the workflow (plan → review → implement per commit), and an accepted/modified/discarded log. Example entry: I recommended security mitigations, the user chose literal compliance, and the README explains why. Other entries: the strict-reject choice, TypeORM over Prisma, and the delete-token extraction decision.
 - `ia/prompts/NN-topic.md`: user prompts verbatim, plus key excerpts of AI answers.
 - `ia/planes/`: this plan and any later design notes.
+
+## Assumptions (to be copied into the README "Assumptions & decisions")
+
+| Id | Assumption | Why | Where it is applied | If it turns out wrong |
+|---|---|---|---|---|
+| A1 | A subcategory belongs to the category its code starts with (`LAC-LEC` → `LAC`). | The CSV has no subcategory master, and all 100 clean rows follow the convention. It is the only objective way to detect row 112 (`BEB` + `LAC-LEC`) without guessing which row is "right". | Only in the CSV load: `api/src/load/csv/row-validator.ts`, marked `ASSUMPTION A1`. After the load, the API validates membership against the `subcategories` table, not the prefix. | Rows using codes that break the convention would be rejected with the reason "SubCategoryCode X does not belong to CategoryCode Y", stored in `csv_raw_rows`, so they are visible and nothing is lost. Change that single check and re-run the load (it is idempotent). |
+| A2 | Category and subcategory names are the codes themselves (`BEB`, `LAC-QUE`). | The CSV only carries codes. The AI first proposed invented display names (Beverages, Cheese, …); the user discarded that, so no data is invented. | `upsertCatalog` in `api/src/load/load.service.ts`. | If real names become available, update the `name` columns; every rule uses the codes, so nothing else changes. |
+| A3 | Duplicates in the file are resolved by "first occurrence wins": an identical line is marked `duplicate`, and a different valid row reusing an earlier UPC is `rejected` (e.g. Id 101 reuses the UPC of Id 9). Repeated source `Id`s with different UPCs are fine (the second Id 50). | UpcCode must be unique, and the file order is the only neutral tie-breaker. The source `Id` is not unique in the file, so it is not a key. | `api/src/load/load-planner.ts`. | The rejected row stays in `csv_raw_rows` with the line it conflicts with, so support can decide which product is correct and fix the file. |
+| A4 | Re-running the load never overwrites products already in the catalog (matched by UPC). | Edits made through the API must survive a reload, and the brief only asks that a reload doesn't duplicate data. | `insertProducts` in `api/src/load/load.service.ts` (`ON CONFLICT DO NOTHING`). | A product deleted through the API reappears on the next load, because the CSV is the official source. |
+| A5 | Every load guarantees the two documented users: it creates them, or resets their password and role if they already exist. | HU-01 #6 requires them to be ready to log in after the load. User administration is out of scope, so nobody legitimately changes them. | `ensureInitialUsers` in `api/src/load/load.service.ts`; the credentials are in `api/src/load/initial-users.ts`. | A password changed directly in the database is reset by the next load. Other users are never touched. |
 
 ## Verification
 1. `docker compose up -d` → db healthy.
