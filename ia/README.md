@@ -1,0 +1,40 @@
+# AI usage
+
+This folder documents how AI was used during the assessment, as required by the brief.
+
+## Tools
+
+| Tool | Use |
+|---|---|
+| Claude Code (Anthropic) | Requirement analysis, CSV data audit, implementation plan, code generation per commit, review |
+
+## Workflow
+
+1. **Plan before code.** The brief, CSV, docker-compose and README were given to Claude Code, which was asked for a plan only (no code). It produced a requirements/data analysis and asked about the decisions that change the design. See `prompts/01-planning.md` and `planes/01-implementation-plan.md`.
+2. **Human decisions.** I answered each open decision myself (see the log below). The plan was approved only after that.
+3. **Implement commit by commit.** Each commit in the plan is implemented, built and verified before the next one.
+4. **Human code review before every commit.** The AI only changes the working tree. I review each unit, approve it or ask for changes, and only then does the AI commit with the agreed message. I do all merges into `main` myself.
+5. **Verification.** Generated code is tested (unit tests, curl, manual front checks) before it is proposed for review.
+
+## Accepted / modified / discarded
+
+| # | AI proposal | Outcome | Reason |
+|---|---|---|---|
+| 1 | Handle the spec's insecure requirements (plaintext-readable passwords, secret sent from the browser, non-expiring tokens, etc.) with non-breaking mitigations: API checks the received secret against its own, passwords encrypted with pgcrypto, error detail behind a flag | **Discarded** | I chose literal compliance with the acceptance criteria. The risks are documented in the project README instead, and will be discussed in the defense. |
+| 2 | CSV strategy "raw + normalize + reject" (trim, uppercase, infer category from subcategory) | **Modified** | I chose **strict reject**: every row is kept verbatim in a raw table, but only fully valid rows enter the catalog, each rejection with a stored reason. No guessing of business data. |
+| 3 | Prisma as ORM | **Discarded** | I chose TypeORM (decorator style idiomatic in NestJS, explicit migrations). |
+| 4 | Spanish docs/commits | **Discarded** | Everything in English. |
+| 5 | CSV audit: 120 rows, 18 anomalies identified row by row; expected result 106 products / 5 categories / 17 subcategories / 13 rejected / 1 duplicate | **Accepted** | Verified against the file; used as the acceptance target for the load. |
+| 6 | Store UPC as BIGINT and zero-pad to 12 digits on output (keeps `010433218194` correct) | **Accepted** | Meets the "numeric field" note without losing leading zeros. |
+| 7 | Delete is `GET /products/:id/delete`; since a browser GET can't carry a body, its token is read from `Authorization: Bearer` | **Accepted** | Resolves a contradiction in the brief; documented as an assumption. |
+| 8 | Commit plan of ~33 Conventional Commits, mandatory stories first, extras last | **Accepted** | |
+| 9 | AI committed the first two units directly | **Modified** | I required code review before any commit; the commits were soft-reset, reviewed and recommitted. |
+
+## Structure
+
+```
+ia/
+  README.md     # this summary
+  prompts/      # prompts used, with relevant excerpts of the answers
+  planes/       # plans and designs generated
+```
