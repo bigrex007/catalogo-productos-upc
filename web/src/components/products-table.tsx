@@ -8,13 +8,15 @@ interface Props {
   products: Product[];
   /** Admin sees edit actions; manager only reads (HU-04 #3). */
   canEdit: boolean;
+  /** Asks to delete a product (admin only); the page shows the confirmation. */
+  onDelete?: (product: Product) => void;
 }
 
 /**
  * Catalog table with the columns of HU-02 #1 / HU-04 #1: UpcDescription, UpcCode,
  * Category, SubCategory, date added and last modified (UTC ISO 8601, as the API returns).
  */
-export function ProductsTable({ products, canEdit }: Props) {
+export function ProductsTable({ products, canEdit, onDelete }: Props) {
   const [search, setSearch] = useState("");
 
   const visible = useMemo(() => {
@@ -83,6 +85,15 @@ export function ProductsTable({ products, canEdit }: Props) {
                       >
                         Edit
                       </Link>
+                    )}
+                    {canEdit && onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => onDelete(product)}
+                        className="text-red-700 hover:underline"
+                      >
+                        Delete
+                      </button>
                     )}
                   </div>
                 </td>
