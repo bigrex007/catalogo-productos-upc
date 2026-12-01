@@ -184,6 +184,12 @@ A later correction gets its own `fix(...)` commit.
 - `ia/prompts/NN-topic.md`: user prompts verbatim, plus key excerpts of AI answers.
 - `ia/planes/`: this plan and any later design notes.
 
+## Assumptions (to be copied into the README "Assumptions & decisions")
+
+| Id | Assumption | Why | Where it is applied | If it turns out wrong |
+|---|---|---|---|---|
+| A1 | A subcategory belongs to the category its code starts with (`LAC-LEC` → `LAC`). | The CSV has no subcategory master, and all 100 clean rows follow the convention. It is the only objective way to detect row 112 (`BEB` + `LAC-LEC`) without guessing which row is "right". | Only in the CSV load: `api/src/load/csv/row-validator.ts`, marked `ASSUMPTION A1`. After the load, the API validates membership against the `subcategories` table, not the prefix. | Rows using codes that break the convention would be rejected with the reason "SubCategoryCode X does not belong to CategoryCode Y", stored in `csv_raw_rows`, so they are visible and nothing is lost. Change that single check and re-run the load (it is idempotent). |
+
 ## Verification
 1. `docker compose up -d` → db healthy.
 2. In `api/`: `npm i && npm run load` → summary shows 106/5/17/13 rejected/1 dup. Run it again → 0 inserted, same totals. Check in psql: `select count(*) from products`, the rejections with their reasons, and `select username,password from users`.

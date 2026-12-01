@@ -35,6 +35,7 @@ This folder documents how AI was used during the assessment, as required by the 
 | 13 | `CLAUDE.md` at the repository root with the assessment rules (stack, `ia/`, commits, review workflow) | **Accepted** | I asked for it so every AI session follows the same rules. |
 | 14 | One branch per user story (`database-schema`, `initial-load`, `auth-jwt`, …), each created from the previous one | **Accepted** | Keeps every PR focused on one story and reviewable. |
 | 15 | Merge the planned `load_rejections` table into `csv_raw_rows` (`status` + `rejection_reasons` columns) | **Accepted** | I asked for a detailed explanation first. A rejection is always one raw row, so a separate table only adds a join, and `status` also records duplicates, which the 3-table design lost. |
+| 16 | Assumption A1: a subcategory belongs to the category its code starts with (`LAC-LEC` → `LAC`), used to reject row 112 | **Accepted, with documentation required** | I asked that it be documented in case of discrepancies. It is marked `ASSUMPTION A1` in the validator, described in the plan's "Assumptions" table (why, where, and what happens if it is wrong), and will go into the project README. |
 
 ## Structure
 
