@@ -114,6 +114,17 @@ export class ProductsService {
     return this.findOne(id);
   }
 
+  /**
+   * Deletes a product (404 if it does not exist) and returns what was deleted, so the
+   * caller can show which product was removed.
+   */
+  async remove(id: number): Promise<ProductView> {
+    const product = await this.findEntity(id);
+    const view = toProductView(product);
+    await this.products.delete(id);
+    return view;
+  }
+
   /** 404 with a clear message when the product does not exist (HU-02 #3). */
   private async findEntity(id: number): Promise<Product> {
     const product = await this.products.findOne({

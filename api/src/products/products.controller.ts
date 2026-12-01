@@ -72,4 +72,15 @@ export class ProductsController {
   ): Promise<ProductView> {
     return this.productsService.update(id, dto, user);
   }
+
+  /**
+   * Admin only. The brief defines delete as GET /products/:id/delete (used from a link
+   * in the table). A browser GET cannot carry a body, so here the token goes in
+   * `Authorization: Bearer`, like every GET (assumption documented in unit 13).
+   */
+  @Get(':id/delete')
+  @Roles('admin')
+  remove(@Param('id', ProductIdPipe) id: number): Promise<ProductView> {
+    return this.productsService.remove(id);
+  }
 }

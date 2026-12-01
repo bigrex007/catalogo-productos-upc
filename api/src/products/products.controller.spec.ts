@@ -28,6 +28,7 @@ describe('ProductsController routes', () => {
     [RequestMethod.POST, '/', ['admin']],
     [RequestMethod.PUT, ':id', ['admin']],
     [RequestMethod.PATCH, ':id', ['admin']],
+    [RequestMethod.GET, ':id/delete', ['admin']],
   ])('%s %s exists with roles %p', (method, path, roles) => {
     const found = route(method, path);
     expect(found).toBeDefined();
