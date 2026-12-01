@@ -4,9 +4,9 @@ This project follows the assessment brief **literally**, including requirements 
 
 Each risk has an id (R1, R2, …). Comments in the code point to the matching id.
 
-**Status.** Most risks are accepted on purpose, to follow the brief. After documenting them, the user chose to **fix the two Critical ones (R1 and R2)** in a way that still keeps the brief's `X-Jwt-Secret` contract (`ia/README.md`, decision #28):
+**Status.** Most risks are accepted on purpose, to follow the brief. After documenting them, the user chose to **fix the two Critical ones (R1 and R2)**, and both are now fixed, in a way that still keeps the brief's `X-Jwt-Secret` contract (`ia/README.md`, decision #28):
 - **R1 is fixed:** the API only accepts its own secret.
-- **R2's fix is designed and is built with the Front:** a server-side proxy adds the header, so the secret never reaches the browser.
+- **R2 is fixed:** a server-side proxy adds the header, so the secret never reaches the browser.
 
 ## Severity scale
 
@@ -24,7 +24,7 @@ The scale rates how bad the risk would be **if this system were deployed as it i
 | Id | Risk | Required by the brief | Severity | Status |
 |---|---|---|---|---|
 | [R1](#r1-the-api-trusts-the-jwt-secret-sent-by-the-client) | The API trusts the JWT secret sent by the client | §7, HU-03 #1 | **Critical** | **Fixed** |
-| [R2](#r2-the-jwt-secret-is-public-in-the-front-bundle) | The JWT secret is public in the Front bundle | §7, HU-03 notes | **Critical** | **Fix designed** (Front phase) |
+| [R2](#r2-the-jwt-secret-is-public-in-the-front-bundle) | The JWT secret is public in the Front bundle | §7, HU-03 notes | **Critical** | **Fixed** |
 | [R3](#r3-passwords-are-stored-in-plain-text) | Passwords are stored in plain text | §7 | **High** | Accepted |
 | [R4](#r4-tokens-never-expire-and-cannot-be-revoked) | Tokens never expire and cannot be revoked | §7, HU-03 DoD | **High** | Accepted |
 | [R5](#r5-the-token-is-stored-in-localstorage) | The token is stored in `localStorage` | §7, HU-03 #4 | **Medium** | Accepted |
@@ -69,11 +69,16 @@ As the brief specifies them, R1 and R2 together make **authentication effectivel
 - **Where:** `web/` configuration and the API client (Front phase).
 - **How it can be exploited:** anyone who opens the app can read the secret in the browser's developer tools or the downloaded bundle. Even if R1 were fixed so the API used its own copy of the same secret, the public secret would still let anyone forge admin tokens.
 - **Production:** secrets never go in `NEXT_PUBLIC_*` variables. The Front only holds the token returned by login.
-- **Status: Fix designed, built with the Front:**
-  - The browser never holds the secret. It calls the Next.js app's own route handlers (`/api/...`), which run on the server.
-  - Those handlers forward each request to the NestJS API and add `X-Jwt-Secret` from a **server-only** variable (`JWT_SECRET`, without the `NEXT_PUBLIC_` prefix, so Next.js never puts it in the bundle).
-  - The brief's wording still holds: *"El JWT_SECRET vive en la configuración del Front"* (the Front's server configuration) and *"El Front envía el JWT_SECRET en cada request"* (the Front's server sends it).
-  - The browser keeps only the token (R5).
+- **Status: Fixed** (branch `web-frontend`, unit 22):
+  - **Where the browser goes:** the browser never calls the NestJS API directly. It calls this app's own route handler, `web/src/app/api/[...path]/route.ts`, which runs on the Next.js server.
+  - **What the server adds:** `web/src/lib/server/api-forwarder.ts` (marked `server-only`, so importing it from browser code fails the build) forwards the request to `API_URL` and adds `X-Jwt-Secret` from `JWT_SECRET` in `web/.env`. That variable has no `NEXT_PUBLIC_` prefix, so Next.js never inlines it into the bundle.
+  - **What the brief's wording means now:** *"El JWT_SECRET vive en la configuración del Front"* means the Front's server configuration, and *"El Front envía el JWT_SECRET en cada request"* means the Front's server sends it.
+  - **What the forwarder passes and restricts:**
+    - it forwards only `authorization`, `content-type` and `accept`, so an `X-Jwt-Secret` sent by the browser is replaced;
+    - it only exposes `/api/auth`, `/api/products` and `/api/categories`; `/load` is not reachable through the Front;
+    - it returns a clear 502 when the API is down.
+  - **Verified:** the built bundle (`web/.next/static`) and the served HTML contain the secret **0 times**, and login, the product CRUD, roles and error codes all work through the proxy.
+  - **Consequence:** `JWT_SECRET` must be the same in the root `.env` (API) and in `web/.env` (Front). If they differ, every request fails with 401 "Invalid X-Jwt-Secret header".
 
 ### R3. Passwords are stored in plain text
 
